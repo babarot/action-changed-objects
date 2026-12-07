@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.4.0](https://github.com/babarot/action-changed-objects/compare/v0.1.35...v0.4.0) - 2026-12-07
+From this release on, the version of this action is the version of changed-objects it runs, so it goes from v0.1.35 to v0.4.0.
+### Breaking Changes
+- Rewrite the action as a composite action for changed-objects v0.4 by @babarot in https://github.com/babarot/action-changed-objects/pull/51
+### Others
+- Use the shared PR labeler workflow by @babarot in https://github.com/babarot/action-changed-objects/pull/46
+
 ## [v0.1.35](https://github.com/babarot/action-changed-objects/compare/v0.1.34...v0.1.35) - 2026-09-07
 
 ## [v0.1.34](https://github.com/babarot/action-changed-objects/compare/v0.1.33...v0.1.34) - 2026-04-17
