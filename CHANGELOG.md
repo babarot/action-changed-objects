@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.0.0](https://github.com/babarot/action-changed-objects/compare/v0.1.35...v1.0.0) - 2026-12-07
+### Others
+- Use the shared PR labeler workflow by @babarot in https://github.com/babarot/action-changed-objects/pull/46
+
 ## [v0.1.35](https://github.com/babarot/action-changed-objects/compare/v0.1.34...v0.1.35) - 2026-09-07
 
 ## [v0.1.34](https://github.com/babarot/action-changed-objects/compare/v0.1.33...v0.1.34) - 2026-04-17
