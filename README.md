@@ -55,7 +55,11 @@ jobs:
         dir: ${{ fromJSON(needs.changed.outputs.existing) }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "terraform plan in ${{ matrix.dir }}"
+      # Pass the path through env: a pull request chooses it, so it must not
+      # become part of the script
+      - env:
+          DIR: ${{ matrix.dir }}
+        run: echo "terraform plan in $DIR"
 
   destroy:
     needs: changed
@@ -65,7 +69,9 @@ jobs:
         dir: ${{ fromJSON(needs.changed.outputs.deleted) }}
     runs-on: ubuntu-latest
     steps:
-      - run: echo "terraform destroy for ${{ matrix.dir }}, from the base commit"
+      - env:
+          DIR: ${{ matrix.dir }}
+        run: echo "terraform destroy for $DIR, from the base commit"
 ```
 
 A root whose directory or last `.tf` file the pull request deletes is in `deleted-dirs`; one that only loses a subdirectory is still in `existing-dirs`.
