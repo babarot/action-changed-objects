@@ -100,6 +100,7 @@ A root whose directory or last `.tf` file the pull request deletes is in `delete
   id: changed
   with:
     group-by: charts/*
+    type: added,modified
     status: added,modified
 # matrix: ${{ fromJSON(steps.changed.outputs.dirs) }}
 ```
@@ -125,7 +126,9 @@ For a `pull_request` event with no `base`, the action decides the base from the 
 
 For `pull_request_target` and any other event, it leaves the base to changed-objects: the merge base with `origin/<base-branch>` on a branch, and the first parent on the base branch itself. `pull_request_target` checks out the base branch, so pass `head` and `base` to compare a pull request there.
 
-A shallow clone lacks the commits to compare with; the action then fails and asks for `fetch-depth: 0`.
+A shallow clone lacks the commits to compare with, and the run fails: check out with `fetch-depth: 0`.
+
+For a `closed` event, GitHub gives the commit that landed on the base branch. After a merge commit, the action compares as above; after a squash or a rebase, it cannot tell what the pull request changed and fails. Pass `base`, or run on the push to the base branch instead.
 
 ## Inputs
 

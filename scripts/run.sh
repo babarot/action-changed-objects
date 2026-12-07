@@ -45,6 +45,11 @@ if [[ -z $base && ${EVENT_NAME:-} == pull_request ]]; then
   if [[ $head == "${EVENT_SHA:-}" && ${#parents[@]} -eq 2 && ${parents[1]} == "${PR_HEAD_SHA:-}" ]]; then
     base=${parents[0]}
     merge_base=false
+  elif [[ $head == "${EVENT_SHA:-}" ]]; then
+    # The commit of the event but not a merge of the head of the pull
+    # request, as for a closed event after a squash or a rebase: base.sha
+    # with it would also take in what other pull requests merged since
+    fail "${head} is not the merge commit of this pull request (a closed event after a squash or rebase merge?): pass base, or run on the push to the base branch"
   else
     base=${PR_BASE_SHA:?the event has no pull_request.base.sha}
     merge_base=true

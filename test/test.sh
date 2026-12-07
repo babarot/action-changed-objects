@@ -171,6 +171,11 @@ cd "$repo"
 run_fail "merge-base given a commit" "merge-base must be true or false" EVENT_NAME=push INPUT_MERGE_BASE=origin/main
 run_fail "both group-by and root-marker" "cannot be used together" \
   EVENT_NAME=push INPUT_GROUP_BY='*' INPUT_ROOT_MARKER='*.tf' INPUT_BASE_BRANCH=main
+g checkout -q --detach "$PR_HEAD"
+g commit -q --allow-empty -m squash
+run_fail "pr: the commit of the event is not the merge of the pull request" "is not the merge commit of this pull request" \
+  EVENT_NAME=pull_request EVENT_SHA="$(g rev-parse HEAD)" PR_HEAD_SHA="$PR_HEAD" PR_BASE_SHA="$BASE_SHA"
+g checkout -q --detach "$M"
 shallow="$work/shallow"
 g clone -q --depth 1 "file://$repo" "$shallow" 2>/dev/null
 (cd "$shallow" && g checkout -q --detach "$(git -C "$repo" rev-parse HEAD)" 2>/dev/null) || true
