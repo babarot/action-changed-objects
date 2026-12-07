@@ -2,14 +2,38 @@ name: Test
 
 on: pull_request
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  self-test:
-    name: Run this action against itself
+  scripts:
+    name: Scripts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Lint the scripts
+        if: runner.os == 'Linux'
+        run: shellcheck scripts/*.sh test/*.sh
+
+      - name: Test the scripts
+        run: test/test.sh
+
+  action:
+    name: Run this action on this pull request
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -18,20 +42,34 @@ jobs:
           persist-credentials: false
 
       - name: Get changed objects
-        id: objects
+        id: changed
+        uses: ./
+
+      - name: Check the outputs
+        env:
+          JSON: ${{ steps.changed.outputs.json }}
+          DIRS: ${{ steps.changed.outputs.dirs }}
+          EXISTING_DIRS: ${{ steps.changed.outputs.existing-dirs }}
+          DELETED_DIRS: ${{ steps.changed.outputs.deleted-dirs }}
+          FILES: ${{ steps.changed.outputs.files }}
+        run: |
+          # The default checkout is the merge commit, compared with its first parent
+          jq -e --arg base "$(git rev-parse HEAD^1)" --arg head "$(git rev-parse HEAD)" \
+            '.base == $base and .head == $head' <<<"$JSON"
+          for v in "$DIRS" "$EXISTING_DIRS" "$DELETED_DIRS" "$FILES"; do
+            jq -e 'type == "array"' <<<"$v"
+          done
+          jq -e --argjson files "$FILES" '[.files[].path] == $files' <<<"$JSON"
+
+      - name: Set up changed-objects only
+        id: setup
         uses: ./
         with:
-          added: true
-          modified: true
-          deleted: true
-          default_branch: main
-          merge_base: origin/main
-        env:
-          LOG: trace
+          setup-only: true
 
-      - name: Verify the output
+      - name: Check that it was only set up
         env:
-          CHANGES: ${{ steps.objects.outputs.changes }}
+          JSON: ${{ steps.setup.outputs.json }}
         run: |
-          echo "${CHANGES}" | jq .
-          echo "${CHANGES}" | jq -e '.dirs | type == "array"'
+          changed-objects --version
+          test -z "$JSON"

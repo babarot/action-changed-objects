@@ -1,49 +1,126 @@
-name: 'changed-objects'
-description: 'Get changed objects'
+name: changed-objects
+description: List the files a pull request or a push changes, and the directories they are in, with changed-objects
+branding:
+  icon: git-pull-request
+  color: gray-dark
+
 inputs:
-  added:
-    description: 'Show added objects'
+  paths:
+    description: Keep the paths that match these patterns, or are below a directory that does. One per line
+    required: false
+    default: ''
+  base:
+    description: The commit to compare with. Filled in for pull_request events when empty; otherwise changed-objects decides
+    required: false
+    default: ''
+  merge-base:
+    description: Compare with the merge base of base and the head instead of base itself
     required: false
     default: 'false'
-  deleted:
-    description: 'Show deleted objects'
+  head:
+    description: The commit to compare (default HEAD)
+    required: false
+    default: ''
+  base-branch:
+    description: The branch on origin to compare with when no base is given
+    required: false
+    default: ${{ github.event.repository.default_branch }}
+  type:
+    description: 'Keep the paths of these types of change: added, modified, deleted, renamed. Comma or newline separated'
+    required: false
+    default: ''
+  exclude:
+    description: Drop the paths that match these patterns, or are below a directory that does. One per line
+    required: false
+    default: ''
+  group-by:
+    description: Group the paths into the shallowest directory above them that matches these patterns. One per line
+    required: false
+    default: ''
+  root-marker:
+    description: Group the paths into the nearest directory above them that has a file matching these patterns (e.g. *.tf). One per line
+    required: false
+    default: ''
+  status:
+    description: 'Keep the directories with these statuses: added, modified, deleted. Comma or newline separated'
+    required: false
+    default: ''
+  working-directory:
+    description: A directory in the repository to run on (default the workspace)
+    required: false
+    default: ''
+  debug:
+    description: Print what changed-objects decides and the git commands it runs. Also on when the job is re-run with debug logging
     required: false
     default: 'false'
-  modified:
-    description: 'Show modified objects'
+  version:
+    description: The version of changed-objects to use (default the one this action is released with)
+    required: false
+    default: ''
+  setup-only:
+    description: Only install changed-objects and add it to PATH, without running it
     required: false
     default: 'false'
-  default_branch:
-    description: 'Set default branch'
-    required: false
-    default: 'main'
-  merge_base:
-    description: 'Set merge-base revision name'
-    required: false
-    default: ''
-  ignore:
-    description: 'A newline separated list of ignored cases'
-    required: false
-    default: ''
-  group_by:
-    description: 'A newline separated list of grouping directory unit'
-    required: false
-    default: ''
-  dir_exist:
-    description: 'Filter objects by state of dir existing'
-    required: false
-    default: 'all'
-  directories:
-    description: 'Specify directories to pass changed-objects command'
-    required: false
-    default: ''
-  root_marker:
-    description: 'A glob pattern of file that marks the root directory (e.g. *.tf). When specified, traverses parent directories to find the nearest ancestor containing a matching file.'
-    required: false
-    default: ''
+
 outputs:
-  changes:
-    description: 'Changed objects'
+  json:
+    description: The whole JSON changed-objects prints
+    value: ${{ steps.run.outputs.json }}
+  dirs:
+    description: The paths of all directories, as a JSON array
+    value: ${{ steps.run.outputs.dirs }}
+  existing-dirs:
+    description: The paths of the directories that are added or modified, as a JSON array
+    value: ${{ steps.run.outputs.existing-dirs }}
+  added-dirs:
+    description: The paths of the added directories, as a JSON array
+    value: ${{ steps.run.outputs.added-dirs }}
+  modified-dirs:
+    description: The paths of the modified directories, as a JSON array
+    value: ${{ steps.run.outputs.modified-dirs }}
+  deleted-dirs:
+    description: The paths of the deleted directories, as a JSON array
+    value: ${{ steps.run.outputs.deleted-dirs }}
+  files:
+    description: The paths of the files that passed the filters, as a JSON array
+    value: ${{ steps.run.outputs.files }}
+
 runs:
-  using: 'docker'
-  image: 'Dockerfile'
+  using: composite
+  steps:
+    - name: Install changed-objects
+      shell: bash
+      env:
+        # Updated by scripts/bump-cli.sh
+        CLI_VERSION: v0.4.0
+        CLI_SHA256_Linux_x86_64: 31fd00e0616fe4a56d229438fd08e912c419c80410e5d3048d514c92c646acd5
+        CLI_SHA256_Linux_arm64: 09e79eb50f1a7cfd2e42474bc1e2babe5b21ed95d87e1e96b2731f96a9c84236
+        CLI_SHA256_Darwin_x86_64: 9649f4526f1ec5340fdd599c1260ece076ed17753111a017455b0da62751468f
+        CLI_SHA256_Darwin_arm64: e6ee7ffdc3b8c1f607b270e8a22dab816cca35a718baef1b0ca34c415cd3114d
+        INPUT_VERSION: ${{ inputs.version }}
+      run: '"$GITHUB_ACTION_PATH/scripts/install.sh"'
+
+    - name: Run changed-objects
+      id: run
+      if: inputs.setup-only != 'true'
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_MERGE_BASE: ${{ inputs.merge-base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_TYPE: ${{ inputs.type }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_GROUP_BY: ${{ inputs.group-by }}
+        INPUT_ROOT_MARKER: ${{ inputs.root-marker }}
+        INPUT_STATUS: ${{ inputs.status }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+        # The values of the event the base of a pull request is decided
+        # from, under names of their own so that the tests can set them
+        EVENT_NAME: ${{ github.event_name }}
+        EVENT_SHA: ${{ github.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: '"$GITHUB_ACTION_PATH/scripts/run.sh"'
