@@ -1,5 +1,7 @@
 # Changelog
 
+## [v0.4.1](https://github.com/babarot/action-changed-objects/compare/v0.4.0...v0.4.1) - 2026-12-09
+
 ## [v0.4.0](https://github.com/babarot/action-changed-objects/compare/v0.1.35...v0.4.0) - 2026-12-07
 From this release on, the version of this action is the version of changed-objects it runs, so it goes from v0.1.35 to v0.4.0.
 ### Breaking Changes
