@@ -23,5 +23,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         id: run-tagpr
-    outputs:
-      tag: ${{ steps.run-tagpr.outputs.tag }}
